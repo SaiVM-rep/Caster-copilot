@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from caster_copilot import config
 from caster_copilot.ingest.http_client import CachedClient
 
 LIQUIPEDIA_RATE_LIMIT_SECONDS = 2.0  # 1 req / 2s
@@ -10,8 +11,8 @@ class LiquipediaClient:
         self,
         cache_dir: Path,
         user_agent: str,
-        base_url: str = "https://liquipedia.net",
-        api_path: str = "/dota2/api.php",
+        base_url: str = config.LIQUIPEDIA_BASE_URL,
+        api_path: str = config.LIQUIPEDIA_API_PATH,
     ) -> None:
         self._api_path = api_path
         self._client = CachedClient(
