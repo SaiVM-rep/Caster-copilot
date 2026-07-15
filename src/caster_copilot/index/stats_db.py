@@ -23,14 +23,16 @@ CREATE TABLE IF NOT EXISTS teams (
 );
 
 CREATE TABLE IF NOT EXISTS matches (
-    match_id INTEGER PRIMARY KEY,
+    match_id INTEGER NOT NULL,
     team_id INTEGER NOT NULL,
     team_name TEXT NOT NULL,
     opposing_team_name TEXT,
     is_radiant INTEGER,
     radiant_win INTEGER,
     start_time INTEGER,
-    league_name TEXT
+    league_name TEXT,
+    loaded_at TEXT NOT NULL,
+    PRIMARY KEY (match_id, team_id)
 );
 
 CREATE TABLE IF NOT EXISTS players (
@@ -44,6 +46,7 @@ CREATE TABLE IF NOT EXISTS match_gpm (
     hero_id INTEGER NOT NULL,
     gpm INTEGER NOT NULL,
     start_time INTEGER,
+    loaded_at TEXT NOT NULL,
     PRIMARY KEY (match_id, account_id)
 );
 """
@@ -85,6 +88,7 @@ def load_team_matches(
     team_name: str,
     matches_raw: list[dict[str, Any]],
 ) -> None:
+    loaded_at = utc_now_iso()
     conn.execute(
         "INSERT OR REPLACE INTO teams (team_id, name) VALUES (?, ?)", (team_id, team_name)
     )
@@ -92,12 +96,12 @@ def load_team_matches(
         conn.execute(
             """INSERT OR REPLACE INTO matches
                (match_id, team_id, team_name, opposing_team_name, is_radiant, radiant_win,
-                start_time, league_name)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                start_time, league_name, loaded_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 m["match_id"], team_id, team_name, m.get("opposing_team_name"),
                 int(bool(m.get("radiant"))), int(bool(m.get("radiant_win"))),
-                m.get("start_time"), m.get("league_name"),
+                m.get("start_time"), m.get("league_name"), loaded_at,
             ),
         )
     conn.commit()
@@ -119,9 +123,9 @@ def load_match_gpm(
     start_time: int | None,
 ) -> None:
     conn.execute(
-        """INSERT OR REPLACE INTO match_gpm (match_id, account_id, hero_id, gpm, start_time)
-           VALUES (?, ?, ?, ?, ?)""",
-        (match_id, account_id, hero_id, gpm, start_time),
+        """INSERT OR REPLACE INTO match_gpm (match_id, account_id, hero_id, gpm, start_time, loaded_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (match_id, account_id, hero_id, gpm, start_time, utc_now_iso()),
     )
     conn.commit()
 
@@ -168,31 +172,33 @@ def team_last_n_results(
         "team": team_name,
         "results": results,
         "source": "opendota_team_matches",
-        "as_of": utc_now_iso(),
+        "as_of": max(r["loaded_at"] for r in rows),
     }
 
 
 def player_hero_gpm_card(
     conn: sqlite3.Connection, player_name: str, hero_name: str, n: int = 5
 ) -> dict[str, Any] | None:
-    row = conn.execute(
-        """SELECT p.name AS player, h.name AS hero, AVG(g.gpm) AS avg_gpm, COUNT(*) AS n_matches
+    rows = conn.execute(
+        """SELECT g.gpm, g.loaded_at, p.name AS player, h.name AS hero
            FROM match_gpm g
            JOIN players p ON p.account_id = g.account_id
            JOIN heroes h ON h.hero_id = g.hero_id
            WHERE p.name = ? AND h.name = ?
-           GROUP BY p.name, h.name""",
-        (player_name, hero_name),
-    ).fetchone()
-    if row is None or row["n_matches"] == 0:
+           ORDER BY g.start_time DESC
+           LIMIT ?""",
+        (player_name, hero_name, n),
+    ).fetchall()
+    if not rows:
         return None
+    avg_gpm = sum(r["gpm"] for r in rows) / len(rows)
     return {
-        "player": row["player"],
-        "hero": row["hero"],
-        "avg_gpm": row["avg_gpm"],
-        "n_matches": row["n_matches"],
+        "player": rows[0]["player"],
+        "hero": rows[0]["hero"],
+        "avg_gpm": avg_gpm,
+        "n_matches": len(rows),
         "source": "opendota_match_details",
-        "as_of": utc_now_iso(),
+        "as_of": max(r["loaded_at"] for r in rows),
     }
 
 
