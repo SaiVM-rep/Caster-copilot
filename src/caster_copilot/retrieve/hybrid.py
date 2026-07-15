@@ -1,7 +1,10 @@
+import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 from rank_bm25 import BM25Okapi
+
+_TOKEN_RE = re.compile(r"\w+")
 
 
 class EmbedderProtocol(Protocol):
@@ -12,6 +15,10 @@ class VectorStoreProtocol(Protocol):
     def query(
         self, vector: list[float], top_k: int, patch_version: str | None
     ) -> list[dict[str, Any]]: ...
+
+
+def _tokenize(text: str) -> list[str]:
+    return _TOKEN_RE.findall(text.lower())
 
 
 def _chunk_payload(chunk: Any) -> dict[str, Any]:
@@ -33,11 +40,11 @@ class BM25Index:
 
     @classmethod
     def build(cls, chunks: list[Any]) -> "BM25Index":
-        tokenized = [c.text.lower().split() for c in chunks]
+        tokenized = [_tokenize(c.text) for c in chunks]
         return cls(chunks=chunks, _bm25=BM25Okapi(tokenized))
 
     def search(self, query: str, top_k: int) -> list[dict[str, Any]]:
-        scores = self._bm25.get_scores(query.lower().split())
+        scores = self._bm25.get_scores(_tokenize(query))
         ranked = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:top_k]
         return [
             {"score": float(scores[i]), **_chunk_payload(self.chunks[i])}
@@ -51,7 +58,12 @@ def _normalize(results: list[dict[str, Any]]) -> dict[str, float]:
         return {}
     scores = [r["score"] for r in results]
     lo, hi = min(scores), max(scores)
-    span = (hi - lo) or 1.0
+    if hi == lo:
+        # Singleton or all-tied: every result is equally the best of this
+        # retriever's list, not equally irrelevant — normalizing to 0 would
+        # silently discard that retriever's contribution to the fused score.
+        return {r["chunk_id"]: 1.0 for r in results}
+    span = hi - lo
     return {r["chunk_id"]: (r["score"] - lo) / span for r in results}
 
 

@@ -67,3 +67,18 @@ def test_merged_results_are_sorted_by_score_descending():
 def test_bm25_search_returns_empty_for_no_lexical_match():
     bm25 = BM25Index.build(CHUNKS)
     assert bm25.search("completely unrelated query zzz", top_k=3) == []
+
+
+def test_bm25_tokenization_strips_trailing_punctuation():
+    bm25 = BM25Index.build(CHUNKS)
+    results = bm25.search("Yatoro?", top_k=3)
+    chunk_ids = [r["chunk_id"] for r in results]
+    assert "c2" in chunk_ids  # "yatoro?" must still match the clean "yatoro" token
+
+
+def test_normalize_singleton_result_gets_full_weight_not_zero():
+    from caster_copilot.retrieve.hybrid import _normalize
+
+    single = [{"score": 0.9, "chunk_id": "only"}]
+    result = _normalize(single)
+    assert result["only"] == 1.0
