@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 qdrant_storage/
 *.sqlite
+*.egg-info/
+.pytest_cache/
