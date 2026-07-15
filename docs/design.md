@@ -86,18 +86,39 @@ which path(s) run, in parallel when mixed.
 ### 3.4 Hybrid retrieval
 Text/patch path = dense (Qdrant, bge embeddings) + BM25 lexical, score-merged.
 Lexical rescues exact hero/team/player names that dense retrieval blurs. Metadata
-filters (e.g. `patch_version = latest`) applied pre-retrieval.
+filters (e.g. `patch_version = latest`) applied pre-retrieval. BM25 runs in-process
+(`rank_bm25` over the chunk corpus) — at slice scale (hundreds of chunks) this is
+simpler and faster than Qdrant sparse vectors; at production scale it would move
+into Qdrant as sparse vectors so both signals are served from one store.
+
+**Reranking — deliberately deferred.** At slice scale the corpus is small, hybrid
+merge already recovers exact-name misses, and a cross-encoder pass would spend
+100–300ms of a tight live budget for little precision gain. A reranker earns its
+place when the corpus grows past ~10k chunks or when mixed-query precision@k
+measurably drops in eval — the interface leaves a slot for it between retrieval
+and generation.
 
 ### 3.5 Grounding & hallucination control
 Generation prompt is strict: answer **only** from the retrieved context block;
 every factual claim cites a source id; numbers are copied from stat rows, not
-generated. If retrieval is empty or below a confidence threshold, the system
-**refuses** ("I can't ground that right now") instead of guessing.
+generated. Liquipedia-sourced citations carry explicit CC-BY-SA 3.0 attribution
+(source name + page URL), per their license terms.
+
+**Refusal signal (concrete, not vibes).** Raw dense-similarity scores are poorly
+calibrated, so refusal is triggered by two checks: (1) *pre-generation* — refuse
+if the top hybrid-merged score falls below a threshold τ tuned on the gold set's
+should-refuse questions; (2) *post-generation* — a cheap validator scans the
+answer and refuses/strips any sentence carrying a factual claim with no citation
+id. Empty retrieval short-circuits straight to refusal ("I can't ground that
+right now").
 
 ## 4. Freshness
 - **Stats:** short TTL, incremental refresh — only re-pull matches/rosters newer
   than the last sync (OpenDota match ids are monotonic). During a live event a
   refresh loop re-pulls the active teams' recent matches on a short cadence.
+  Honest floor: OpenDota's pro-match parsing lags minutes behind game end, so
+  "real-time" is not achievable from this source — the system reports the data's
+  as-of time rather than pretending otherwise.
 - **Text:** long TTL; re-fetch only on cache miss or explicit patch bump.
 - **Patch:** versioned; a new patch page is a new set of chunks, old ones retained
   for historical questions but filtered out of "latest" queries.
@@ -108,17 +129,29 @@ generated. If retrieval is empty or below a confidence threshold, the system
 | Stage | Budget | Lever |
 |-------|--------|-------|
 | Router | ~200ms | rules first, Flash only on ambiguity |
+| Query embedding | ~30–50ms | local bge, model kept warm in memory |
 | Retrieval | ~500ms | parallel stats+text, cached embeddings, warm Qdrant |
 | Generation | ~1–2s | Gemini **Flash** (small, fast), tight context |
+| **Total (worst case)** | **~2.3–2.8s** | within the "few seconds" live target |
 | Cache hits | ~0ms | stat cards, embedding cache |
 
 ## 6. Evaluation
 - **Gold set:** 12 QA pairs spanning the 4 question types (stat / knowledge /
-  patch / mixed), each with expected sources + expected answer facts.
+  patch / mixed), each labeled with expected route, expected sources, and
+  expected answer facts — plus 2–3 deliberately ungroundable questions to test
+  refusal. Answers are derived from the ingested subset so every expected fact
+  is verifiable against the actual corpus.
 - **Retrieval metrics:** precision/recall@k, MRR on the text path.
+- **Routing accuracy:** predicted route vs. expected route label — the router is
+  a scored component, so it gets its own metric.
 - **Answer metrics:** groundedness (every claim traces to a retrieved source),
-  correctness (stat matches source), refusal-correctness (does it refuse when it
+  correctness (stat matches source), **hallucination rate** (claims with no
+  supporting source ÷ total claims), refusal-correctness (does it refuse when it
   should). Reported honestly from `eval/run_eval.py`, not asserted.
+- **What "good" looks like:** recall@5 ≥ 0.8 and MRR ≥ 0.7 on the text path,
+  routing accuracy ≥ 10/12, zero invented numbers, hallucination rate ~0, and
+  100% refusal on the ungroundable set. Misses get reported with the failing
+  case, not hidden.
 
 ## 7. Failure modes & guardrails
 | Situation | Behavior |
@@ -132,7 +165,10 @@ generated. If retrieval is empty or below a confidence threshold, the system
 ## 8. Scaling & cost (on their stack)
 Maps cleanly to Basik's stack: **Qdrant** already chosen; **MongoDB** would replace
 SQLite for app data at scale; **vLLM** would replace the Gemini call with a
-self-hosted model behind the same `generate.py` interface. Bottlenecks: embedding
+self-hosted model behind the same `generate.py` interface. The FastAPI slice
+exposes the same JSON contract a **NestJS** service would consume — it can sit
+behind the NestJS backend as an internal service, or the thin orchestration
+layer ports to TypeScript directly. Bottlenecks: embedding
 throughput at ingest (batchable, offline) and generation latency (mitigated by
 Flash-class / small self-hosted models and aggressive caching). Cost sits in
 generation calls — routing keeps them minimal and cache keeps them rare.
