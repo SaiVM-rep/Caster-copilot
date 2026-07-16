@@ -36,14 +36,20 @@ def _chunk_payload(chunk: Any) -> dict[str, Any]:
 @dataclass
 class BM25Index:
     chunks: list[Any]
-    _bm25: BM25Okapi
+    _bm25: BM25Okapi | None
 
     @classmethod
     def build(cls, chunks: list[Any]) -> "BM25Index":
+        if not chunks:
+            # BM25Okapi divides by corpus size internally and raises
+            # ZeroDivisionError on an empty corpus.
+            return cls(chunks=chunks, _bm25=None)
         tokenized = [_tokenize(c.text) for c in chunks]
         return cls(chunks=chunks, _bm25=BM25Okapi(tokenized))
 
     def search(self, query: str, top_k: int) -> list[dict[str, Any]]:
+        if self._bm25 is None:
+            return []
         scores = self._bm25.get_scores(_tokenize(query))
         ranked = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:top_k]
         return [
@@ -87,12 +93,17 @@ def hybrid_search(
     for hit in dense_hits + lexical_hits:
         by_id.setdefault(hit["chunk_id"], hit)
 
+    # Rank by a min-max normalized fused score so dense and lexical scales
+    # combine fairly, but expose each hit's own raw retrieval score (not the
+    # fused one) — min-max normalization is relative to this result set only,
+    # so a lone weak hit would otherwise be reported as a perfect 1.0 and
+    # defeat any absolute-confidence threshold downstream.
     merged = []
     for chunk_id, payload in by_id.items():
-        score = dense_weight * dense_norm.get(chunk_id, 0.0) + (1 - dense_weight) * lexical_norm.get(
+        fused = dense_weight * dense_norm.get(chunk_id, 0.0) + (1 - dense_weight) * lexical_norm.get(
             chunk_id, 0.0
         )
-        merged.append({**payload, "score": score})
+        merged.append((fused, payload))
 
-    merged.sort(key=lambda r: r["score"], reverse=True)
-    return merged[:top_k]
+    merged.sort(key=lambda pair: pair[0], reverse=True)
+    return [payload for _fused, payload in merged[:top_k]]

@@ -82,3 +82,8 @@ def test_normalize_singleton_result_gets_full_weight_not_zero():
     single = [{"score": 0.9, "chunk_id": "only"}]
     result = _normalize(single)
     assert result["only"] == 1.0
+
+
+def test_bm25_build_on_empty_corpus_does_not_raise():
+    bm25 = BM25Index.build([])
+    assert bm25.search("anything", top_k=3) == []
