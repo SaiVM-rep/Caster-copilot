@@ -57,6 +57,18 @@ def _windows_by_sentence(text: str, max_words: int) -> list[str]:
     return windows
 
 
+def chunk_to_dict(chunk: Chunk) -> dict:
+    return {
+        "chunk_id": chunk.chunk_id,
+        "text": chunk.text,
+        "source": chunk.source,
+        "entity": chunk.entity,
+        "section": chunk.section,
+        "patch_version": chunk.patch_version,
+        "url": chunk.url,
+    }
+
+
 def chunk_wikitext(
     wikitext: str,
     source: str,
