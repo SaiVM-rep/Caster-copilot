@@ -18,16 +18,21 @@ from caster_copilot.index import chunk as chunk_mod
 from caster_copilot.index import stats_db
 from caster_copilot.index.embed import Embedder
 from caster_copilot.index.qdrant_store import QdrantStore
-from caster_copilot.ingest.liquipedia import LiquipediaClient
+from caster_copilot.ingest.liquipedia import LiquipediaClient, PageNotFoundError
 from caster_copilot.ingest.opendota import OpenDotaClient
 
 # NOTE: fill in real, current values before running against live APIs.
 # See the plan's Task 14 discovery step for the command used to find these.
 DEFAULT_TARGETS: dict[str, Any] = {
-    "team_ids": {},  # {opendota_team_id: "Liquipedia Team Name"}
-    "player_pages": [],  # Liquipedia page titles, e.g. "Yatoro"
-    "tournament_pages": [],  # Liquipedia page titles, e.g. "The_International/2026"
-    "patch_versions": [],  # e.g. ["7.38"]
+    "team_ids": {
+        8376696: "Team Falcons",
+        8291895: "Tundra Esports",
+        7119388: "Gaimin Gladiators",
+        2163: "Team Liquid",
+        8605863: "BetBoom Team",},  # {opendota_team_id: "Liquipedia Team Name"}
+    "player_pages": ["Yatoro", "Collapse", "Nisha"],  # Liquipedia page titles, e.g. "Yatoro"
+    "tournament_pages": ["The_International/2024", "Bali_Major/2023"],  # Liquipedia page titles, e.g. "The_International/2026"
+    "patch_versions": ["7.37", "7.37d"],  # e.g. ["7.38"]
 }
 
 
@@ -48,11 +53,19 @@ def run(
 
     all_chunks = []
     for title in targets["player_pages"] + targets["tournament_pages"]:
-        text = liquipedia.fetch_page_wikitext(title)
+        try:
+            text = liquipedia.fetch_page_wikitext(title)
+        except PageNotFoundError:
+            print(f"WARNING: skipping missing Liquipedia page: {title!r}")
+            continue
         all_chunks.extend(chunk_mod.chunk_wikitext(text, source="liquipedia", entity=title))
 
     for version in targets["patch_versions"]:
-        text = liquipedia.fetch_patch_page(version)
+        try:
+            text = liquipedia.fetch_patch_page(version)
+        except PageNotFoundError:
+            print(f"WARNING: skipping missing Liquipedia patch page: {version!r}")
+            continue
         all_chunks.extend(
             chunk_mod.chunk_wikitext(
                 text, source="patch_notes", entity=f"patch_{version}", patch_version=version

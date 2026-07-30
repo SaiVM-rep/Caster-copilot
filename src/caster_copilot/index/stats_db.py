@@ -53,7 +53,11 @@ CREATE TABLE IF NOT EXISTS match_gpm (
 
 
 def get_connection(db_path: Any) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path)
+    # check_same_thread=False: the API creates one connection at startup and
+    # FastAPI serves requests from a threadpool, so the connection is used from
+    # worker threads other than the one that created it. Access is read-only at
+    # query time, so sharing a single connection across threads is safe here.
+    conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
     return conn

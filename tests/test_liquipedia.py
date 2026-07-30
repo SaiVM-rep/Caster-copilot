@@ -55,4 +55,24 @@ def test_fetch_patch_page_uses_patch_title(tmp_path):
         client.fetch_patch_page("7.38")
         client.close()
 
-    assert route.calls.last.request.url.params["titles"] == "Patch_7.38"
+    assert route.calls.last.request.url.params["titles"] == "7.38"
+
+
+MISSING_PAGE_RESPONSE = {
+    "query": {"pages": {"-1": {"ns": 0, "title": "Nope", "missing": ""}}}
+}
+
+
+def test_fetch_page_wikitext_raises_on_missing_page(tmp_path):
+    import pytest
+
+    from caster_copilot.ingest.liquipedia import PageNotFoundError
+
+    with respx.mock:
+        respx.get("https://liquipedia.net/dota2/api.php").mock(
+            return_value=httpx.Response(200, json=MISSING_PAGE_RESPONSE)
+        )
+        client = LiquipediaClient(cache_dir=tmp_path, user_agent="CasterCopilot/1.0 (test)")
+        with pytest.raises(PageNotFoundError):
+            client.fetch_page_wikitext("Nope")
+        client.close()

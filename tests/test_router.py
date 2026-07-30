@@ -32,9 +32,11 @@ def test_knowledge_examples_route_to_text():
     for query in [
         "Who is on Team Spirit's current roster, and when did they form?",
         "What is Invoker known for?",
+        "Which team does Yatoro play for?",
     ]:
         decision = classify(query, KNOWN, client=None)
         assert decision.route == "text", query
+        assert decision.via == "rules", query
 
 
 def test_patch_example_routes_to_patch():

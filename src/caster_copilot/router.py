@@ -11,7 +11,8 @@ PATCH_KEYWORDS = re.compile(
     r"\b(latest patch|new patch|patch notes|changed|nerf(ed)?|buff(ed)?)\b", re.IGNORECASE
 )
 TEXT_KEYWORDS = re.compile(
-    r"\b(roster|who is|known for|history|formed|form\b|transfer)\b", re.IGNORECASE
+    r"\b(roster|who is|known for|history|formed|form\b|transfer|which team|plays? for)\b",
+    re.IGNORECASE,
 )
 
 
