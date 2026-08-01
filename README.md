@@ -24,13 +24,23 @@ Populates `data/caster_copilot.sqlite`, `data/qdrant_local/` (embedded Qdrant,
 no server needed), and `data/chunks.jsonl`. Respects OpenDota (60/min) and
 Liquipedia (1 req/2s) rate limits and caches responses under `data/cache/`.
 
-`scripts/ingest_all.py`'s `DEFAULT_TARGETS` ships empty (see the plan's Task 14,
-step 7) — fill in real team IDs / Liquipedia page titles / patch version via a
-live discovery query before running this against the real APIs.
+`scripts/ingest_all.py`'s `DEFAULT_TARGETS` is filled in with a live subset
+(Team Falcons, Tundra, Gaimin Gladiators, Team Liquid, BetBoom, Team Vision +
+a handful of players/tournaments/patches) — edit it directly to add or swap
+targets, then re-run; `QdrantStore` upserts so re-running is safe and additive.
+
+Note: embedded Qdrant locks `data/qdrant_local/` to a single process. Stop
+the `uvicorn` server (below) before running ingest or the eval harness, or
+you'll hit `RuntimeError: Storage folder ... already accessed by another
+instance of Qdrant client`.
 
 ## Run the API
 
     .venv/Scripts/python.exe -m uvicorn caster_copilot.main:app --reload
+
+or, using the bundled launcher (same defaults, plus `--host`/`--port`/`--no-reload`):
+
+    .venv/Scripts/python.exe scripts/serve.py
 
     curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" \
       -d '{"query": "What is Invoker'\''s win rate in the current patch?"}'
@@ -63,8 +73,15 @@ steps 6-7.
 
 ## Known gaps (not yet done)
 
-- Real live ingestion hasn't been run (`scripts/ingest_all.py`'s `DEFAULT_TARGETS`
-  is still empty) — needs a `GEMINI_API_KEY` and a live discovery query against
-  OpenDota/Liquipedia to pick current pro teams/players/patch.
-- `eval/gold_set.json` doesn't exist yet — depends on the real ingestion above.
-- No manual smoke test of the live `uvicorn` server has been run yet.
+- `eval/gold_set.json` doesn't exist yet, so `eval/run_eval.py` fails with a
+  `FileNotFoundError` until it's created — needs a set of real query/expected-answer
+  cases written against the ingested data above.
+
+## Verified working (2026-08-01)
+
+- Fast test suite: `pytest` — 61 passed, 2 deselected.
+- Model test suite: `pytest -m model` — 2 passed.
+- Live ingestion has been run — `data/caster_copilot.sqlite`, `data/chunks.jsonl`,
+  and `data/qdrant_local/` are populated from the `DEFAULT_TARGETS` above.
+- `uvicorn` server boots and `/ask` returns a grounded, cited answer (both via
+  the raw `uvicorn` command and via `scripts/serve.py`).
