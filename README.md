@@ -45,6 +45,13 @@ or, using the bundled launcher (same defaults, plus `--host`/`--port`/`--no-relo
     curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" \
       -d '{"query": "What is Invoker'\''s win rate in the current patch?"}'
 
+## Website
+
+With the API running, open <http://localhost:8000/> — a TEC-branded page to ask questions and read
+cited answers. It calls `POST /api/ask`, which always returns an answer: primary Gemini model →
+backup model (`GEMINI_FALLBACK_MODEL`, default `gemini-flash-lite-latest`) → source passages quoted
+verbatim. The original `POST /ask` contract is unchanged (returns 503 if every model is down).
+
 ## Run the eval harness
 
     .venv/Scripts/python.exe eval/run_eval.py

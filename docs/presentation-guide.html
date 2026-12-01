@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caster Copilot — Presentation Guide</title>
+<style>
+  :root{
+    --bg:#121212; --card:#1c1c1f; --card2:#242429; --line:#2f2f36;
+    --text:#ececf1; --muted:#a3a3b2; --brand:#6654FF; --brand2:#8f82ff;
+    --ok:#3ecf8e; --warn:#ffb547; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font:16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .wrap{max-width:760px; margin:0 auto; padding:0 16px 64px}
+  header.hero{padding:36px 0 20px}
+  .tag{display:inline-block; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--brand2); background:rgba(102,84,255,.12); border:1px solid rgba(102,84,255,.35);
+    padding:3px 10px; border-radius:999px}
+  h1{font-size:30px; line-height:1.2; margin:12px 0 8px}
+  h2{font-size:22px; margin:0 0 12px; scroll-margin-top:64px}
+  h3{font-size:17px; margin:18px 0 6px}
+  p{margin:8px 0}
+  .lead{color:var(--muted); font-size:17px}
+  nav.toc{position:sticky; top:0; z-index:10; background:rgba(18,18,18,.94);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line); margin:0 -16px; padding:10px 16px;
+    display:flex; gap:8px; overflow-x:auto; scrollbar-width:none}
+  nav.toc::-webkit-scrollbar{display:none}
+  nav.toc a{flex:0 0 auto; color:var(--text); text-decoration:none; font-size:14px;
+    background:var(--card2); border:1px solid var(--line); padding:6px 12px; border-radius:999px}
+  nav.toc a:active{background:var(--brand)}
+  section{margin-top:36px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:12px 0}
+  .pitch{border-left:4px solid var(--brand); background:linear-gradient(90deg, rgba(102,84,255,.14), var(--card) 60%)}
+  .pitch p{font-size:18px; margin:0}
+  .hint{font-size:13px; color:var(--muted)}
+  .remember{border:1px dashed var(--brand2); background:rgba(102,84,255,.08)}
+  .remember b{color:var(--brand2)}
+  ul,ol{padding-left:22px; margin:8px 0}
+  li{margin:4px 0}
+  code{font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:.88em;
+    background:var(--card2); border:1px solid var(--line); padding:1px 6px; border-radius:6px; word-break:break-word}
+  .grid2{display:grid; grid-template-columns:1fr; gap:12px}
+  @media (min-width:600px){ .grid2{grid-template-columns:1fr 1fr} }
+  .big{font-size:28px; font-weight:700; color:var(--brand2); line-height:1.1}
+  .stats{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+  @media (min-width:600px){ .stats{grid-template-columns:repeat(3,1fr)} }
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px}
+  .stat small{display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:4px}
+  /* flow */
+  .flow{list-style:none; padding:0; margin:12px 0; counter-reset:step}
+  .flow li{position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:12px 14px 12px 56px; margin:0 0 22px}
+  .flow li::before{counter-increment:step; content:counter(step); position:absolute; left:12px; top:12px;
+    width:32px; height:32px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center}
+  .flow li:not(:last-child)::after{content:"↓"; position:absolute; left:50%; bottom:-21px; color:var(--brand2); font-size:16px}
+  .flow b.k{color:var(--brand2)}
+  .flow .file{font-size:13px; color:var(--muted)}
+  .letter{display:inline-block; min-width:1.2em; font-weight:800; color:#fff; background:var(--brand);
+    border-radius:6px; padding:0 6px; margin-right:2px}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--muted); font-weight:600; font-size:13px}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; font-weight:600}
+  .p-stats{background:rgba(62,207,142,.15); color:var(--ok)}
+  .p-text{background:rgba(102,84,255,.18); color:var(--brand2)}
+  .p-patch{background:rgba(255,181,71,.15); color:var(--warn)}
+  .p-mixed{background:rgba(255,107,107,.15); color:var(--bad)}
+  details{background:var(--card); border:1px solid var(--line); border-radius:12px; margin:10px 0; overflow:hidden}
+  summary{cursor:pointer; padding:14px 16px; font-weight:600; list-style:none; position:relative; padding-right:40px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+"; position:absolute; right:16px; top:12px; font-size:20px; color:var(--brand2)}
+  details[open] summary::after{content:"–"}
+  details .body{padding:0 16px 14px; color:#d6d6de}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .chat{font-size:15px}
+  .q{background:var(--card2); border-radius:12px 12px 12px 4px; padding:10px 12px; margin:6px 0; display:inline-block}
+  .a{background:rgba(102,84,255,.15); border:1px solid rgba(102,84,255,.35); border-radius:12px 12px 4px 12px; padding:10px 12px; margin:6px 0 14px}
+  .checklist li{list-style:none; margin-left:-22px; padding-left:28px; position:relative}
+  .checklist li::before{content:"☐"; position:absolute; left:0; color:var(--brand2)}
+  footer{margin-top:48px; color:var(--muted); font-size:13px; text-align:center}
+  @media print{ nav.toc{display:none} details{break-inside:avoid} details .body{display:block} body{background:#fff; color:#000} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="tag">Presentation guide · Dota 2 · RAG</span>
+  <h1>Caster Copilot</h1>
+  <p class="lead">An assistant that answers Dota 2 questions for live casters, using only real sourced data. It cites every fact and refuses when it can't back an answer.</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#pitch">Pitch</a>
+  <a href="#problem">Problem</a>
+  <a href="#flow">How it works</a>
+  <a href="#data">Data</a>
+  <a href="#features">Features</a>
+  <a href="#safety">Safety</a>
+  <a href="#numbers">Numbers</a>
+  <a href="#demo">Demo</a>
+  <a href="#decisions">Why X?</a>
+  <a href="#gaps">Gaps</a>
+  <a href="#scale">Scaling</a>
+  <a href="#qa">Q&amp;A prep</a>
+  <a href="#cheat">Cheat sheet</a>
+</nav>
+
+<!-- 1 -->
+<section id="pitch">
+  <h2>1 · The 30-second pitch</h2>
+  <div class="card pitch">
+    <p>"Casters need fast facts on air, and <b>a wrong stat on air is worse than no answer.</b> Caster Copilot sends each question to the right source: exact stats from a database, or text from Liquipedia found by search. The AI has to cite every sentence, anything without a citation is deleted, and if it can't find real evidence it says <i>'I can't ground that right now'</i> instead of guessing."</p>
+  </div>
+  <div class="card remember">
+    <b>Remember it as 3 words:</b> <b>Route → Ground → Refuse</b><br>
+    <span class="hint">Send the question to the right place. Back every claim with a source. Say no when unsure.</span>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="problem">
+  <h2>2 · The problem</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>😬 Normal chatbot</h3>
+      <ul>
+        <li>Answers from memory, so it can be out of date</li>
+        <li>Makes up numbers confidently ("hallucinates")</li>
+        <li>Shows no sources, so the caster can't check</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>✅ Caster Copilot</h3>
+      <ul>
+        <li>Looks up real data <b>first</b>, then writes the answer</li>
+        <li>Numbers are copied straight from the database, never generated</li>
+        <li>Every sentence has a <code>[1]</code> citation with a link</li>
+        <li>Refuses when the evidence is weak</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <b>RAG = Retrieval-Augmented Generation.</b> It works like an open-book exam: the AI may only answer from the pages we hand it, and it has to show which page each answer came from.
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="flow">
+  <h2>3 · How a question flows (the core)</h2>
+  <div class="card remember">
+    <b>Memory trick: 5 steps = "<span class="letter">R</span><span class="letter">R</span><span class="letter">G</span><span class="letter">G</span><span class="letter">S</span>"</b><br>
+    <b>R</b>oute · <b>R</b>etrieve · <b>G</b>ate · <b>G</b>enerate · <b>S</b>trip<br>
+    <span class="hint">Sentence to remember: "<b>R</b>eal <b>R</b>esearchers <b>G</b>et <b>G</b>ood <b>S</b>ources."</span>
+  </div>
+
+  <ol class="flow">
+    <li><b class="k">Route</b>: decide what kind of question it is.<br>
+      Fast keyword rules come first ("win rate", "roster", "patch", "nerf"). Only if no rule matches does Gemini classify it.<br>
+      Four routes: <span class="pill p-stats">stats</span> <span class="pill p-text">text</span> <span class="pill p-patch">patch</span> <span class="pill p-mixed">mixed</span>
+      <div class="file">router.py</div></li>
+    <li><b class="k">Retrieve</b>: get the evidence.<br>
+      <b>Stats</b> → exact numbers from <b>SQLite</b> (pre-built "stat cards").<br>
+      <b>Text/patch</b> → <b>hybrid search</b>: meaning-based (Qdrant vectors) + keyword-based (BM25), blended <b>60/40</b>.
+      <div class="file">retrieve/stats_path.py · retrieve/hybrid.py</div></li>
+    <li><b class="k">Gate</b>: is the evidence good enough?<br>
+      If nothing is found, or the best match scores below <b>0.35</b>, refuse right away. The AI is never even called.
+      <div class="file">pipeline.py</div></li>
+    <li><b class="k">Generate</b>: Gemini writes the answer.<br>
+      Strict prompt: "Use ONLY this context. Cite every sentence as [n]. If you can't, reply NOT_GROUNDED."
+      <div class="file">generate.py</div></li>
+    <li><b class="k">Strip</b>: the safety net.<br>
+      Our own code checks the answer and <b>deletes any sentence without a citation</b>. Answers that only say "the context doesn't cover this" become refusals.
+      <div class="file">generate.py → _strip_uncited_sentences, _is_non_answer</div></li>
+  </ol>
+  <div class="card">
+    <b>Output:</b> <code>{ answer, citations, route, grounded }</code><br>
+    <span class="hint">The website endpoint also returns <code>answered_by</code> (which model or "sources") and <code>elapsed_ms</code>.</span>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="data">
+  <h2>4 · The data: 2 sources, 2 databases</h2>
+  <div class="card remember"><b>Rule of thumb:</b> <b>Numbers → SQLite. Words → Qdrant.</b> Stats are <u>never</u> put in the vector store, so they can't be paraphrased or invented.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>📊 OpenDota API → SQLite</h3>
+      <ul>
+        <li>Heroes, hero stats per patch, teams, matches</li>
+        <li>Hero win rate, pro picks and bans</li>
+        <li>Team recent results ("last 10")</li>
+        <li>Rate limit: 60 requests/min</li>
+      </ul>
+      <p class="hint">Example question: "Invoker's win rate?" "Falcons' last 10?"</p>
+    </div>
+    <div class="card">
+      <h3>📖 Liquipedia → Qdrant + BM25</h3>
+      <ul>
+        <li>Team pages, player pages, tournaments, patch notes</li>
+        <li>Cut into chunks of about 500 words, split at section headings and never mid-sentence</li>
+        <li>Each chunk tagged: source, entity, patch version, URL</li>
+        <li>Rate limit: 1 req per 2s (rendered pages 1 per 30s)</li>
+      </ul>
+      <p class="hint">Example question: "Who's on Spirit's roster?" "What changed in 7.41?"</p>
+    </div>
+  </div>
+
+  <h3>How data gets in (ingestion: <code>scripts/ingest_all.py</code>)</h3>
+  <div class="card">
+    <ol>
+      <li>Download from APIs, through a <b>cache</b> with <b>rate limiting</b> (polite to the sources)</li>
+      <li>Load stats into SQLite and pre-compute stat cards</li>
+      <li>Turn Liquipedia pages into clean text, one section per hero or item, keeping tables</li>
+      <li>Cut the text into chunks</li>
+      <li><b>Embed</b> each chunk (bge-small model, runs locally) and store it in Qdrant</li>
+      <li>Also save <code>chunks.jsonl</code> so the BM25 keyword index rebuilds at startup</li>
+    </ol>
+    <p class="hint">"Embedding" turns text into a list of numbers that captures its meaning, so similar meanings land close together.</p>
+  </div>
+  <div class="card">
+    <b>Current dataset:</b> 10 teams · 14 players · 6 tournaments (TI 2024–2026, EWC 2025…) · patches 7.40 → 7.42a · <b>1,220 text chunks</b>, each with a source URL.
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="features">
+  <h2>5 · Key features</h2>
+  <div class="grid2">
+    <div class="card"><h3>🧭 Smart router</h3>Keyword rules cost nothing and take ~0ms. Gemini is used only for unclear questions. Understands aliases like "Spirit", "GG", "XG", "TI 2025", "Cr1t".</div>
+    <div class="card"><h3>🔎 Hybrid search</h3>Vector search catches meaning; BM25 catches exact names (hero/player names) that vectors blur. Pages that are named in the question are boosted to the top.</div>
+    <div class="card"><h3>📌 Citations everywhere</h3>Every sentence has <code>[n]</code>. On the site, clicking it opens a source card with a link. Liquipedia credit (CC-BY-SA licence) is included.</div>
+    <div class="card"><h3>🛑 Refusal as a feature</h3>"I can't ground that right now." comes from the score gate, the NOT_GROUNDED reply, the uncited-sentence stripping and the non-answer check.</div>
+    <div class="card"><h3>🔁 Never-down fallback chain</h3>Main Gemini model → backup model (flash-lite) → <b>quote the sources word for word</b>. Each call has a timeout and retries on 429/5xx errors.</div>
+    <div class="card"><h3>⚠️ Small-sample warning</h3>Hero stats always state the number of games and flag anything under 20 games, so "100% win rate from 1 game" never gets read out on air.</div>
+    <div class="card"><h3>🩹 Patch-aware</h3>"7.41" in a question uses that version. "Latest" means the newest real patch. Lists exact changes, not "buff/nerf" opinions.</div>
+    <div class="card"><h3>🌐 TEC-branded website</h3>Example questions, route/grounded badges, clickable citations, recent questions, copy with sources, <code>/</code> shortcut, <code>?q=</code> share links.</div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="safety">
+  <h2>6 · The 4 safety layers (anti-hallucination)</h2>
+  <div class="card remember"><b>Think of 4 locked doors.</b> A wrong answer has to get past all four to reach a caster.</div>
+  <div class="card">
+    <ol>
+      <li><b>Score gate</b>: weak evidence (&lt; 0.35) means refuse before the AI runs</li>
+      <li><b>Strict prompt</b>: the AI must cite or reply NOT_GROUNDED</li>
+      <li><b>Uncited stripping</b>: our code deletes any sentence without [n]</li>
+      <li><b>Non-answer check</b>: "the context doesn't say…" becomes a clean refusal</li>
+    </ol>
+    <p><b>Bonus:</b> numbers come straight from SQLite, so the AI copies them and never computes them.</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="numbers">
+  <h2>7 · Numbers to remember</h2>
+  <div class="stats">
+    <div class="stat"><div class="big">0.35</div><small>Refusal threshold (score gate)</small></div>
+    <div class="stat"><div class="big">60/40</div><small>Dense / BM25 blend</small></div>
+    <div class="stat"><div class="big">~500</div><small>Words per chunk</small></div>
+    <div class="stat"><div class="big">1,220</div><small>Text chunks indexed</small></div>
+    <div class="stat"><div class="big">4</div><small>Routes: stats, text, patch, mixed</small></div>
+    <div class="stat"><div class="big">131</div><small>Automated tests passing (no network needed)</small></div>
+    <div class="stat"><div class="big">14/16</div><small>Live test questions answered with sources</small></div>
+    <div class="stat"><div class="big">~2.5s</div><small>Target answer time (worst case 2.3–2.8s)</small></div>
+    <div class="stat"><div class="big">20</div><small>Games below which a stat is flagged "small sample"</small></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <b>Latency budget</b>
+    <div class="scroll"><table>
+      <tr><th>Stage</th><th>Time</th></tr>
+      <tr><td>Router</td><td>~0–200 ms</td></tr>
+      <tr><td>Query embedding</td><td>~30–50 ms</td></tr>
+      <tr><td>Retrieval</td><td>~500 ms</td></tr>
+      <tr><td>Gemini Flash generation</td><td>~1–2 s</td></tr>
+      <tr><th>Total</th><th>~2.3–2.8 s</th></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="demo">
+  <h2>8 · Demo script</h2>
+  <div class="card">
+    <b>Before the demo:</b>
+    <ol>
+      <li>Open a terminal in <code>caster-copilot/</code></li>
+      <li><code>.venv\Scripts\python.exe scripts\serve.py</code></li>
+      <li>Open <code>http://localhost:8000/</code></li>
+    </ol>
+    <p class="hint">Stop the server before running ingestion (Qdrant locks its folder). Restart it after ingestion.</p>
+  </div>
+  <div class="card chat">
+    <b>Show one question per route, then a refusal:</b>
+    <div><span class="pill p-stats">stats</span></div>
+    <div class="q">What is Invoker's win rate?</div>
+    <div class="a">Win rate + games played + pick/ban counts, cited [1] from OpenDota.</div>
+    <div><span class="pill p-stats">stats</span></div>
+    <div class="q">Falcons' last 10 results?</div>
+    <div class="a">"W vs X … record 6-4" style list with citation.</div>
+    <div><span class="pill p-text">text</span></div>
+    <div class="q">Who is on Team Spirit's roster?</div>
+    <div class="a">Players from Liquipedia with a clickable source link.</div>
+    <div><span class="pill p-patch">patch</span></div>
+    <div class="q">What changed in patch 7.41?</div>
+    <div class="a">Bullet list of exact changes, each cited.</div>
+    <div><span class="pill p-mixed">refuse</span></div>
+    <div class="q">What is the capital of France?</div>
+    <div class="a">"I can't ground that right now." ← <b>point at this, it's the key feature!</b></div>
+  </div>
+  <div class="card remember"><b>Say during the demo:</b> "Look at the badges: the route it took, whether it's grounded, and which engine answered. Tap a [1] to see the real source."</div>
+</section>
+
+<!-- 9 -->
+<section id="decisions">
+  <h2>9 · Key design decisions ("Why X?")</h2>
+  <details><summary>Why two databases instead of one?</summary><div class="body">Questions come in two shapes. Numbers need <b>exact lookups</b> (SQL). Prose needs <b>search by meaning</b> (vectors). Putting stats in a vector DB would let the AI paraphrase numbers, which is dangerous on air.</div></details>
+  <details><summary>Why hybrid search (vectors + BM25)?</summary><div class="body">Vectors understand meaning ("who joined recently") but blur exact names like "Cr1t" or "Ammar". BM25 matches exact words. Blending them (60/40) gets the best of both.</div></details>
+  <details><summary>Why rules first in the router, LLM second?</summary><div class="body">Most questions are obvious ("win rate" means stats). Rules are instant and free. An LLM call only for unclear questions saves ~200ms+ and cost.</div></details>
+  <details><summary>Why pre-computed stat cards?</summary><div class="body">Common questions (hero win rate, team last 10) answer in under 100ms. Rare questions fall back to a live SQL query. That's fast for most questions and still covers the rest.</div></details>
+  <details><summary>Why no reranker?</summary><div class="body">Deliberately left out. With only ~1,200 chunks, hybrid search already ranks well, and a reranker costs 100–300ms of a tight live budget. A slot is left for it; add it when the corpus passes ~10k chunks or eval precision drops.</div></details>
+  <details><summary>Why embedded Qdrant and no Docker?</summary><div class="body">It runs on a laptop with zero infrastructure, and it's the same client API as a real Qdrant server, so moving to production is a one-line change.</div></details>
+  <details><summary>Why Gemini Flash?</summary><div class="body">It's fast and cheap, which fits the ~1–2s generation budget. The <code>generate.py</code> interface means it can be swapped (e.g. for self-hosted vLLM) without touching the rest.</div></details>
+  <details><summary>How is the code testable?</summary><div class="body">Every module depends on an interface (Python <code>Protocol</code>). Tests plug in fakes, with no network and no real DB, so 131 tests run in seconds.</div></details>
+</section>
+
+<!-- 10 -->
+<section id="gaps">
+  <h2>10 · Known gaps (say these honestly)</h2>
+  <div class="card">
+    <ul>
+      <li><span class="warn">●</span> <b>Tournament winners</b> ("Who won TI 2025?") refuse, because Liquipedia draws its final bracket dynamically and it isn't in the page HTML. Fix: use OpenDota league match data.</li>
+      <li><span class="warn">●</span> <b>Per-player stats</b> aren't ingested. Player questions answer from Liquipedia text.</li>
+      <li><span class="warn">●</span> <b>Team Vision</b> has no Liquipedia page.</li>
+      <li><span class="warn">●</span> <b>Eval gold set</b> (<code>eval/gold_set.json</code>) isn't written yet. The harness exists, but the formal metrics aren't reported yet.</li>
+      <li><span class="warn">●</span> Data isn't real-time: OpenDota lags a few minutes behind live games.</li>
+    </ul>
+  </div>
+  <div class="card remember"><b>Framing:</b> "When it can't answer, it <b>refuses</b> instead of guessing. The gaps show the safety system working."</div>
+</section>
+
+<!-- 11 -->
+<section id="scale">
+  <h2>11 · Scaling to production</h2>
+  <div class="card">
+    <div class="scroll"><table>
+      <tr><th>Now (slice)</th><th>Production</th></tr>
+      <tr><td>SQLite</td><td>MongoDB / Postgres</td></tr>
+      <tr><td>Embedded Qdrant</td><td>Qdrant server (same API)</td></tr>
+      <tr><td>BM25 in memory</td><td>Qdrant sparse vectors</td></tr>
+      <tr><td>Gemini API</td><td>Self-hosted model via vLLM</td></tr>
+      <tr><td>FastAPI service</td><td>Behind a NestJS backend (same JSON contract)</td></tr>
+      <tr><td>Manual ingest</td><td>Refresh loop: only new matches (match IDs only go up)</td></tr>
+    </table></div>
+    <p><b>Freshness:</b> stats short cache time, text long cache time, patches versioned (old ones kept for history but filtered out of "latest").</p>
+  </div>
+</section>
+
+<!-- 12 -->
+<section id="qa">
+  <h2>12 · Likely questions &amp; answers</h2>
+  <details><summary>"Why not just use ChatGPT?"</summary><div class="body">It answers from memory, which can be outdated or made up, and it shows no sources. On a live broadcast a confident wrong stat is the worst outcome. We ground every claim in fresh, cited data.</div></details>
+  <details><summary>"How do you stop hallucinations?"</summary><div class="body">With 4 layers: the score gate, the strict cite-or-refuse prompt, code that strips uncited sentences, and the non-answer check. Numbers come from SQL, never from the model.</div></details>
+  <details><summary>"What if Gemini goes down?"</summary><div class="body">Timeout + retry, then the backup model, then quoting the top sources word for word. The website always returns something useful. The raw <code>/ask</code> API returns 503 with Retry-After.</div></details>
+  <details><summary>"How do you know it works?"</summary><div class="body">131 automated tests (one file per module, no network needed), plus a live check: 14 of 16 answerable questions were grounded, and off-topic questions correctly refused. The eval harness measures recall@5, MRR, routing accuracy and hallucination rate. Targets: recall@5 ≥ 0.8, MRR ≥ 0.7, 0 invented numbers.</div></details>
+  <details><summary>"How did you pick the 0.35 threshold?"</summary><div class="body">It's a configurable default (<code>REFUSAL_SCORE_THRESHOLD</code>), meant to be tuned on the gold set's should-refuse questions. Raw similarity scores are poorly calibrated, so the gate is backed up by the post-generation checks.</div></details>
+  <details><summary>"What's the hardest bug you fixed?"</summary><div class="body">Three examples. (1) Three wrong team IDs meant "Falcons' last 10" returned a different team's matches; we verified all 10 IDs. (2) Multi-citations like [1, 3] caused whole answers to be stripped. (3) Patch pages were stored as only "#REDIRECT" lines until we turned on redirect following.</div></details>
+  <details><summary>"Is using Liquipedia data allowed?"</summary><div class="body">Yes, under CC-BY-SA 3.0 with attribution. Every Liquipedia citation carries the source name and page URL. We also respect their rate limits and send a User-Agent with contact info.</div></details>
+  <details><summary>"What would you build next?"</summary><div class="body">The gold eval set + reported metrics, tournament winners from OpenDota league data, per-player stats, a reranker once the corpus grows, response caching and streaming.</div></details>
+</section>
+
+<!-- 13 -->
+<section id="cheat">
+  <h2>13 · One-screen cheat sheet</h2>
+  <div class="card">
+    <ul class="checklist">
+      <li><b>What:</b> grounded, cited Q&amp;A assistant for Dota 2 casters</li>
+      <li><b>Motto:</b> a wrong stat on air is worse than no answer</li>
+      <li><b>Flow (RRGGS):</b> Route → Retrieve → Gate → Generate → Strip</li>
+      <li><b>Data:</b> OpenDota → SQLite (numbers) · Liquipedia → Qdrant + BM25 (words)</li>
+      <li><b>Search:</b> hybrid 60% meaning + 40% keyword</li>
+      <li><b>Refuse:</b> score &lt; 0.35, NOT_GROUNDED, or uncited text</li>
+      <li><b>Resilience:</b> main model → backup model → quote sources</li>
+      <li><b>Stack:</b> Python · FastAPI · Gemini Flash · Qdrant · SQLite · bge-small</li>
+      <li><b>Proof:</b> 131 tests · 14/16 grounded · ~2.5s target</li>
+      <li><b>Honest gaps:</b> TI winners, player stats, gold eval set</li>
+    </ul>
+  </div>
+  <div class="card pitch"><p>Close with: "It knows what it doesn't know, and on live TV that's the most important feature."</p></div>
+</section>
+
+<footer>Caster Copilot · presentation guide · works offline, no internet needed</footer>
+</div>
+</body>
+</html>

@@ -15,7 +15,13 @@ def build_default_deps() -> PipelineDeps:
     conn = stats_db.get_connection(config.SQLITE_PATH)
     embedder = Embedder(config.EMBED_MODEL_NAME)
     qdrant_store = QdrantStore(config.QDRANT_PATH, dimension=embedder.dimension)
-    llm_client = GeminiClient(api_key=config.GEMINI_API_KEY, model_name=config.GEMINI_FLASH_MODEL)
+    llm_client = GeminiClient(
+        api_key=config.GEMINI_API_KEY,
+        model_name=config.GEMINI_FLASH_MODEL,
+        max_retries=config.GEMINI_MAX_RETRIES,
+        timeout_seconds=config.GEMINI_TIMEOUT_SECONDS,
+        fallback_models=[config.GEMINI_FALLBACK_MODEL],
+    )
 
     known = KnownEntities(
         heroes=stats_db.list_hero_names(conn),

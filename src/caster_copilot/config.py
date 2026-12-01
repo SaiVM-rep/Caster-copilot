@@ -13,6 +13,11 @@ QDRANT_PATH = str(DATA_DIR / "qdrant_local")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_FLASH_MODEL = os.environ.get("GEMINI_FLASH_MODEL", "gemini-2.5-flash")
+GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-flash-lite-latest")
+# Per model: timeout per attempt and retries on transient errors. Kept small because
+# the chain tries two models before falling back to quoting sources.
+GEMINI_TIMEOUT_SECONDS = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "15"))
+GEMINI_MAX_RETRIES = int(os.environ.get("GEMINI_MAX_RETRIES", "1"))
 
 OPENDOTA_BASE_URL = "https://api.opendota.com/api"
 LIQUIPEDIA_BASE_URL = "https://liquipedia.net"

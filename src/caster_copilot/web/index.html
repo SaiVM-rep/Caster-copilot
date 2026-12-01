@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caster Copilot · The Esports Club</title>
+  <meta name="description" content="Grounded, cited answers for live Dota 2 broadcasts.">
+  <meta name="theme-color" content="#121212">
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#query">Skip to search</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="/" aria-label="Caster Copilot home">
+        <img class="brand__logo" src="/static/img/tec-logo-320.png" alt="The Esports Club" width="52" height="40">
+        <span class="brand__divider" aria-hidden="true"></span>
+        <span class="brand__name">Caster <span class="text-gradient">Copilot</span></span>
+        <span class="pill pill--game">Dota 2</span>
+      </a>
+      <nav class="topbar__nav" aria-label="Utility">
+        <span class="status" id="status" data-state="checking">
+          <span class="status__dot" aria-hidden="true"></span>
+          <span class="status__label">Checking engine…</span>
+        </span>
+        <a class="navlink" href="/docs" target="_blank" rel="noopener">API docs</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="hero">
+      <div class="hero__glow" aria-hidden="true"></div>
+      <div class="hero__grid" aria-hidden="true"></div>
+
+      <div class="hero__content">
+        <span class="eyebrow"><span class="eyebrow__live" aria-hidden="true"></span>Live broadcast assist</span>
+        <h1 class="hero__title">Ask the desk.<br><span class="text-gradient">Get the stat on air.</span></h1>
+        <p class="hero__sub">Grounded answers from OpenDota stats and Liquipedia — every claim cited, nothing invented.</p>
+
+        <form class="search" id="search-form" autocomplete="off">
+          <label class="visually-hidden" for="query">Ask a Dota 2 question</label>
+          <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="search__input" id="query" name="query" type="text" maxlength="300"
+                 placeholder="What is Invoker's win rate this patch?" required>
+          <kbd class="search__kbd" aria-hidden="true">/</kbd>
+          <button class="btn btn--primary search__submit" id="submit" type="submit">
+            <span class="btn__label">Ask</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <div class="examples" aria-label="Example questions">
+          <div class="examples__group">
+            <span class="examples__label"><span class="dot dot--stats"></span>Stats</span>
+            <button class="chip" type="button" data-q="What is Invoker's win rate?">Invoker's win rate</button>
+            <button class="chip" type="button" data-q="Show Team Falcons' last 10 results.">Falcons' last 10</button>
+          </div>
+          <div class="examples__group">
+            <span class="examples__label"><span class="dot dot--text"></span>Knowledge</span>
+            <button class="chip" type="button" data-q="Which team does Yatoro play for?">Yatoro's team</button>
+            <button class="chip" type="button" data-q="What is Tundra Esports known for?">Tundra's history</button>
+          </div>
+          <div class="examples__group">
+            <span class="examples__label"><span class="dot dot--patch"></span>Patch</span>
+            <button class="chip" type="button" data-q="What changed in the latest patch?">Latest patch changes</button>
+          </div>
+        </div>
+
+        <div class="recent" id="recent" hidden>
+          <div class="recent__head">
+            <span class="recent__title">Recent</span>
+            <button class="linkbtn" type="button" id="clear-recent">Clear</button>
+          </div>
+          <div class="recent__list" id="recent-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="results" id="results" aria-live="polite" aria-busy="false" hidden></section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <span>Built for <strong>The Esports Club</strong></span>
+      <span class="footer__sep" aria-hidden="true">·</span>
+      <span>Stats via <a href="https://www.opendota.com" target="_blank" rel="noopener">OpenDota</a></span>
+      <span class="footer__sep" aria-hidden="true">·</span>
+      <span>Text from <a href="https://liquipedia.net/dota2/" target="_blank" rel="noopener">Liquipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a></span>
+    </div>
+  </footer>
+
+  <template id="tpl-loading">
+    <div class="answer-layout">
+      <article class="card answer answer--loading">
+        <div class="answer__query skeleton skeleton--line" style="width:55%"></div>
+        <div class="badges"><span class="skeleton skeleton--pill"></span><span class="skeleton skeleton--pill"></span><span class="skeleton skeleton--pill"></span></div>
+        <div class="skeleton skeleton--line"></div>
+        <div class="skeleton skeleton--line"></div>
+        <div class="skeleton skeleton--line" style="width:70%"></div>
+        <p class="loading-copy" id="loading-copy">Matching You with the Hype…</p>
+      </article>
+      <aside class="sources">
+        <div class="sources__head"><span class="skeleton skeleton--line" style="width:40%"></span></div>
+        <div class="card source skeleton-card"></div>
+        <div class="card source skeleton-card"></div>
+      </aside>
+    </div>
+  </template>
+
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>

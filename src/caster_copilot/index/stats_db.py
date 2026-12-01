@@ -60,7 +60,16 @@ def get_connection(db_path: Any) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Additive column migrations for databases created by older versions."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(hero_patch_stats)")}
+    if "ban_count" not in cols:
+        conn.execute("ALTER TABLE hero_patch_stats ADD COLUMN ban_count INTEGER NOT NULL DEFAULT 0")
+        conn.commit()
 
 
 def utc_now_iso() -> str:
@@ -76,12 +85,14 @@ def load_hero_stats(conn: sqlite3.Connection, hero_stats_raw: list[dict[str, Any
         )
         pro_pick = hero.get("pro_pick") or 0
         pro_win = hero.get("pro_win") or 0
+        pro_ban = hero.get("pro_ban") or 0
         win_rate = (pro_win / pro_pick) if pro_pick else 0.0
+        # NB: the pick_rate column holds the pro pick *count* (historical name).
         conn.execute(
             """INSERT OR REPLACE INTO hero_patch_stats
-               (hero_id, patch, win_rate, pick_rate, as_of)
-               VALUES (?, ?, ?, ?, ?)""",
-            (hero["id"], "current", win_rate, pro_pick, as_of),
+               (hero_id, patch, win_rate, pick_rate, ban_count, as_of)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (hero["id"], "current", win_rate, pro_pick, pro_ban, as_of),
         )
     conn.commit()
 
@@ -134,11 +145,21 @@ def load_match_gpm(
     conn.commit()
 
 
+def estimated_pro_match_count(conn: sqlite3.Connection, patch: str = "current") -> int:
+    """OpenDota heroStats gives per-hero pro pick counts but no match total; every
+    match has 10 picks, so total picks / 10 estimates the matches in the window."""
+    row = conn.execute(
+        "SELECT COALESCE(SUM(pick_rate), 0) AS picks FROM hero_patch_stats WHERE patch = ?",
+        (patch,),
+    ).fetchone()
+    return round(row["picks"] / 10)
+
+
 def hero_win_rate_card(
     conn: sqlite3.Connection, hero_name: str, patch: str = "current"
 ) -> dict[str, Any] | None:
     row = conn.execute(
-        """SELECT h.name, s.win_rate, s.pick_rate, s.as_of
+        """SELECT h.name, s.win_rate, s.pick_rate, s.ban_count, s.as_of
            FROM hero_patch_stats s JOIN heroes h ON h.hero_id = s.hero_id
            WHERE h.name = ? AND s.patch = ?""",
         (hero_name, patch),
@@ -148,7 +169,9 @@ def hero_win_rate_card(
     return {
         "hero": row["name"],
         "win_rate": row["win_rate"],
-        "pick_rate": row["pick_rate"],
+        "pick_rate": row["pick_rate"],  # pro pick count (kept for compatibility)
+        "pro_picks": int(row["pick_rate"]),
+        "pro_bans": int(row["ban_count"]),
         "patch": patch,
         "as_of": row["as_of"],
         "source": "opendota_heroStats",
